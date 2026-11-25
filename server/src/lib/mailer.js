@@ -101,6 +101,8 @@ export function renderDocumentPdf({ docLabel, docNumber, docDate, extraMeta = []
     if (business.phone) doc.text(business.phone, 40);
     if (business.email) doc.text(business.email, 40);
     if (business.gstin) doc.text(`GSTIN: ${business.gstin}`, 40);
+    if (business.pan) doc.text(`PAN: ${business.pan}`, 40);
+    if (business.pan && !business.gstin) doc.text("Not registered under GST", 40);
     doc.fillColor("#000");
     const leftBottom = doc.y;
 
@@ -263,7 +265,9 @@ export function renderDocumentPdf({ docLabel, docNumber, docDate, extraMeta = []
     doc.y = y + 10;
     if (totals.gst_treatment === "rcm") {
       doc.fontSize(8).fillColor("#555").text(
-        "Tax payable on reverse charge basis: Yes. GST shown above is payable by the recipient directly to the government and is not included in the total.",
+        Number(totals.tax_total) > 0
+          ? "Tax payable on reverse charge basis: Yes. GST shown above is payable by the recipient directly to the government and is not included in the total."
+          : "Tax payable on reverse charge basis: Yes. No GST is charged on this document; the recipient pays the GST directly to the government.",
         40, doc.y, { width: 500 }
       );
       doc.moveDown(0.5);

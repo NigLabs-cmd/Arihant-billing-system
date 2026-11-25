@@ -13,6 +13,8 @@ export default function DocumentBrandHeader({ business, docLabel, docNumber, hea
         {business.email && <p>{business.email}</p>}
         {business.website && <p>{business.website}</p>}
         {business.gstin && <p>GSTIN: {business.gstin}</p>}
+        {business.pan && <p>PAN: {business.pan}</p>}
+        {business.pan && !business.gstin && <p>Not registered under GST</p>}
       </div>
       <div className="doc-brand-right">
         <h3>{docLabel} #{docNumber}</h3>

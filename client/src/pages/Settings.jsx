@@ -19,7 +19,7 @@ import ZohoImportCard from "../components/ZohoImportCard";
 const DEFAULT_TERMS_AND_CONDITIONS =
   "1. Payment is due within 15 days of the invoice date, unless a different due date is shown above.\n" +
   "2. Late payments may attract interest as permitted by law.\n" +
-  "3. Goods once sold are not returnable or exchangeable.\n" +
+  "3. Please quote the invoice number with your remittance.\n" +
   "4. All disputes are subject to the jurisdiction of the courts in our city only.";
 
 // Plain names for every {{token}} an email template can use, and which
@@ -178,6 +178,13 @@ export default function Settings() {
                 <input value={business.gstin || ""} onChange={(e) => setBusiness({ ...business, gstin: e.target.value })} />
               </label>
             </div>
+            <label>PAN (printed on your invoices; with no GSTIN it also prints "Not registered under GST")
+              <input
+                value={business.pan || ""}
+                maxLength={10}
+                onChange={(e) => setBusiness({ ...business, pan: e.target.value.toUpperCase() })}
+              />
+            </label>
             <label>State (used to work out CGST/SGST vs IGST on invoices)
               <select value={business.state || ""} onChange={(e) => setBusiness({ ...business, state: e.target.value })}>
                 <option value="">Select your state</option>

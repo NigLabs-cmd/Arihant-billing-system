@@ -34,6 +34,10 @@ export default function DocumentFooter({ business, total, upiQrDataUrl, currency
         </div>
       )}
 
+      {/* Terms and signature stay together: if they do not fit on the page
+          they move to the next one as a block, so a signature is never left
+          alone on an otherwise empty page. */}
+      <div className="doc-terms-sign">
       {terms && (
         <div className="doc-footer-section">
           <h4>Terms &amp; Conditions</h4>
@@ -49,6 +53,7 @@ export default function DocumentFooter({ business, total, upiQrDataUrl, currency
           <p>Authorized Signature{business.signature_name ? ` — ${business.signature_name}` : ""}</p>
         </div>
       )}
+      </div>
 
       <div className="doc-powered-by">
         <span>Powered by</span>

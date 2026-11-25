@@ -16,12 +16,12 @@ router.use(requireCustomerAuth);
 // business's own login (SMTP credentials above all).
 function publicBusinessFields(business) {
   const {
-    name, address, phone, email, website, gstin, logo_data_url,
+    name, address, phone, email, website, gstin, pan, logo_data_url,
     bank_account_name, bank_name, bank_account_number, bank_ifsc, bank_upi_id,
     terms_and_conditions, signature_data_url, signature_name, date_format,
   } = business;
   return {
-    name, address, phone, email, website, gstin, logo_data_url,
+    name, address, phone, email, website, gstin, pan, logo_data_url,
     bank_account_name, bank_name, bank_account_number, bank_ifsc, bank_upi_id,
     terms_and_conditions, signature_data_url, signature_name, date_format,
   };

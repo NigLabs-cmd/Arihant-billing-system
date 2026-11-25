@@ -46,7 +46,16 @@ export function applyGstTreatment({ subTotal, discountTotal, taxTotal, treatment
     return { treatment: t, taxTotal: 0, cgst: 0, sgst: 0, igst: 0, total: round2(subTotal - discountTotal) };
   }
 
-  const sameState = !!businessState && !!customerState && businessState === customerState;
+  // Compared ignoring case and stray spaces: "Tamil Nadu", "TAMIL NADU" and
+  // " tamil nadu " are one state. If either side is blank the split cannot be
+  // worked out, so it falls back to IGST as it always has; fill in the State
+  // on Business Settings and on the customer to get CGST + SGST.
+  const sameStateName = (a, b) => {
+    const x = String(a || "").trim().toLowerCase();
+    const y = String(b || "").trim().toLowerCase();
+    return !!x && !!y && x === y;
+  };
+  const sameState = sameStateName(businessState, customerState);
   let cgst = 0, sgst = 0, igst = 0;
   if (taxTotal > 0) {
     if (sameState) {

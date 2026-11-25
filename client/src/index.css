@@ -720,7 +720,8 @@ textarea { resize: vertical; }
 }
 .doc-powered-by img { height: 14px; display: block; }
 .doc-made-in-india { text-transform: none; letter-spacing: normal; }
-.doc-gst-note { font-size: 12px; margin: 6px 0 0; max-width: 420px; margin-left: auto; text-align: right; }
+.doc-gst-note { font-size: 12px; margin: 6px 0 0; max-width: 320px; margin-left: auto; text-align: right; }
+.doc-terms-sign { break-inside: avoid; page-break-inside: avoid; }
 
 .tax-rate-input { display: flex; align-items: center; gap: 6px; }
 .tax-rate-input input { width: 70px; }

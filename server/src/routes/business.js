@@ -41,7 +41,7 @@ router.get("/errors", (req, res) => {
 // Settings update: profile, tax, numbering prefixes, SMTP, and invoice branding.
 router.put("/me", requireRole("owner", "admin"), (req, res) => {
   const {
-    name, address, pincode, country, phone, email, website, gstin, state,
+    name, address, pincode, country, phone, email, website, gstin, state, pan,
     invoice_prefix, quote_prefix, credit_note_prefix,
     smtp_host, smtp_port, smtp_secure, smtp_user, smtp_pass, smtp_from_name, smtp_from_email,
     logo_data_url, bank_account_name, bank_name, bank_account_number, bank_ifsc, bank_upi_id,
@@ -73,6 +73,7 @@ router.put("/me", requireRole("owner", "admin"), (req, res) => {
       website = COALESCE(?, website),
       gstin = COALESCE(?, gstin),
       state = COALESCE(?, state),
+      pan = COALESCE(?, pan),
       invoice_prefix = COALESCE(?, invoice_prefix),
       quote_prefix = COALESCE(?, quote_prefix),
       credit_note_prefix = COALESCE(?, credit_note_prefix),
@@ -116,7 +117,7 @@ router.put("/me", requireRole("owner", "admin"), (req, res) => {
       default_print_copies = COALESCE(?, default_print_copies)
     WHERE id = ?`
   ).run(
-    name, address, pincode, country, phone, email, website, gstin, state,
+    name, address, pincode, country, phone, email, website, gstin, state, pan,
     invoice_prefix, quote_prefix, credit_note_prefix,
     smtp_host, smtp_port === undefined || smtp_port === "" ? smtp_port : Number(smtp_port),
     smtp_secure === undefined ? undefined : (smtp_secure ? 1 : 0),

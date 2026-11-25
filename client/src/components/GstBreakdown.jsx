@@ -27,12 +27,15 @@ export function GstBreakdown({ doc, symbol = "₹" }) {
 
 // A short explanatory line under the totals box for the two non-default GST
 // treatments, so the reason the total looks the way it does is never a mystery.
-export function GstNote({ doc }) {
+export function GstNote({ doc, symbol = "₹" }) {
   if (doc.gst_treatment === "rcm") {
+    // Only point at "GST shown above" when a GST figure is actually shown.
+    const taxTotal = Number(doc.tax_total) || 0;
     return (
       <p className="muted doc-gst-note">
-        Tax payable on reverse charge basis: Yes. GST shown above is payable by the recipient directly to the
-        government and is not included in the amount above.
+        {taxTotal > 0
+          ? `Tax payable on reverse charge basis: Yes. GST of ${symbol}${formatMoney(taxTotal)} shown above is payable by the recipient directly to the government and is not included in the total.`
+          : "Tax payable on reverse charge basis: Yes. No GST is charged on this document; the recipient pays the GST directly to the government."}
       </p>
     );
   }

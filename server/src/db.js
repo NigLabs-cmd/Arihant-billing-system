@@ -697,6 +697,12 @@ ensureColumn("customers", "shipping_country", "shipping_country TEXT");
 // Duplicate, Triplicate per GST Rule 48(6)). Adjustable per print too.
 ensureColumn("businesses", "default_print_copies", "default_print_copies INTEGER DEFAULT 1");
 
+// PAN, printed in the header of every invoice, quote and credit note. For a
+// business with no GSTIN (an advocate or other professional whose supplies
+// are all under reverse charge, say) it is the only tax registration number
+// they have to show (2026-11-25).
+ensureColumn("businesses", "pan", "pan TEXT");
+
 // vendors — pincode/country added alongside the address split above; state
 // already existed on vendors from when the table was first created.
 ensureColumn("vendors", "pincode", "pincode TEXT");

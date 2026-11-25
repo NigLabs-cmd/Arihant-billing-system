@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import { requireAuth, requireRole, signToken } from "../middleware/auth.js";
 import { buildTransport, SmtpNotConfiguredError } from "../lib/mailer.js";
 import { runBackup, getBackupStatus } from "../lib/backup.js";
+import { deleteBusinessData, detachUserRows } from "../lib/deleteBusiness.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -224,13 +225,12 @@ router.post("/backup-now", requireRole("owner"), async (_req, res) => {
 // deletion), since there's no undo and no support desk to appeal to.
 //
 // Most tables reference businesses.id / invoices.id etc WITHOUT
-// ON DELETE CASCADE (see db.js), so this deletes in a careful, explicit
-// order: payments before invoices, quotes/credit notes before invoices
-// (they point at invoices, not the other way round), and — since invoices
-// and recurring_invoices point at EACH OTHER (invoices.recurring_invoice_id
-// / recurring_invoices.last_generated_invoice_id) — that one circular
-// reference is broken with an UPDATE ... SET ... = NULL before either side
-// is deleted.
+// ON DELETE CASCADE (see db.js), so the row removal lives in
+// lib/deleteBusiness.js, which deletes in a careful, explicit order and keeps
+// a final sweep for any table with a business_id column. The 2026-11-25 fix:
+// this route used to list the tables by hand and missed every table added
+// after it was written, so deleting a business failed with "FOREIGN KEY
+// constraint failed".
 router.post("/delete", requireRole("owner"), (req, res) => {
   const { password, confirmBusinessName } = req.body;
   const businessId = req.auth.businessId;
@@ -247,25 +247,9 @@ router.post("/delete", requireRole("owner"), (req, res) => {
   }
 
   const result = db.transaction(() => {
-    // Break the invoices <-> recurring_invoices cycle first so neither side
-    // blocks deleting the other.
-    db.prepare("UPDATE invoices SET recurring_invoice_id = NULL WHERE business_id = ?").run(businessId);
-    db.prepare("UPDATE recurring_invoices SET last_generated_invoice_id = NULL WHERE business_id = ?").run(businessId);
-
-    db.prepare("DELETE FROM payments WHERE invoice_id IN (SELECT id FROM invoices WHERE business_id = ?)").run(businessId);
-    // Quotes/credit notes point AT invoices — delete them first so nothing
-    // is left referencing an invoice row that's about to disappear.
-    db.prepare("DELETE FROM quotes WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM credit_notes WHERE business_id = ?").run(businessId);
-    // Cascades invoice_line_items and invoice_edit_history.
-    db.prepare("DELETE FROM invoices WHERE business_id = ?").run(businessId);
-    // Cascades recurring_invoice_line_items.
-    db.prepare("DELETE FROM recurring_invoices WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM stock_adjustments WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM customers WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM items WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM invoice_number_counters WHERE business_id = ?").run(businessId);
-    db.prepare("DELETE FROM login_events WHERE business_id = ?").run(businessId);
+    // Every table this business owns, in an order the foreign keys accept
+    // (see lib/deleteBusiness.js).
+    deleteBusinessData(businessId);
 
     // Every login that had access to this business — figure out which of
     // them are left with no other business to sign into, BEFORE removing
@@ -288,8 +272,7 @@ router.post("/delete", requireRole("owner"), (req, res) => {
       } else {
         // This login only ever had access to this one business — nothing
         // left for it to do, so remove the login entirely.
-        db.prepare("DELETE FROM password_reset_tokens WHERE user_id = ?").run(userId);
-        db.prepare("DELETE FROM login_events WHERE user_id = ?").run(userId);
+        detachUserRows(userId);
         db.prepare("DELETE FROM users WHERE id = ?").run(userId);
       }
     }

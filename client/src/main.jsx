@@ -14,13 +14,59 @@ import { api, getUser } from "./lib/api";
 // its own comment) so a background failure shows up on Master Admin's
 // per-business health page instead of only a console nobody but that one
 // person will ever open (2026-09-15).
+//
+// Only errors that come from BillItUp's own code are reported (2026-11-25).
+// Master Admin's log was filling up with "Cannot read properties of
+// undefined (reading 'M_ID')" on every page of two different businesses,
+// often eight copies in the same second. The name is not one this app's own
+// code is known to define and it fired on every page, which most likely
+// means a browser extension or another script injected into the page, and
+// window "error" listens to all of those too. A report is now
+// sent only when the failing script is served from this site, it carries the
+// file and line it came from so the log shows where it happened, and the
+// same message is sent at most once a minute (ten reports per page load).
+const reportedAt = new Map();
+let reportsSent = 0;
+
+function ownScriptLocation(filename, lineno) {
+  if (!filename) return null;
+  try {
+    const url = new URL(filename, window.location.href);
+    if (url.origin !== window.location.origin) return null;
+    return `${url.pathname}:${lineno || 0}`;
+  } catch {
+    return null;
+  }
+}
+
+function stackIsOurs(stack) {
+  if (typeof stack !== "string" || !stack) return false;
+  if (/(chrome|moz|safari-web)-extension:\/\//i.test(stack)) return false;
+  return stack.includes(window.location.origin);
+}
+
+function reportOnce(message, where) {
+  if (!getUser()) return;
+  const text = String(message || "Unhandled error").slice(0, 1500);
+  const now = Date.now();
+  if (reportsSent >= 10) return;
+  if (now - (reportedAt.get(text) || 0) < 60000) return;
+  reportedAt.set(text, now);
+  reportsSent += 1;
+  api.reportClientError(where ? `${text} [${where}]` : text, window.location.pathname);
+}
+
 window.addEventListener("error", (event) => {
   console.error("BillItUp: unhandled error", event.error || event.message);
-  if (getUser()) api.reportClientError(event.error?.message || event.message || "Unhandled error", window.location.pathname);
+  const where = ownScriptLocation(event.filename, event.lineno);
+  if (!where) return;
+  reportOnce(event.error?.message || event.message, where);
 });
 window.addEventListener("unhandledrejection", (event) => {
   console.error("BillItUp: unhandled promise rejection", event.reason);
-  if (getUser()) api.reportClientError(event.reason?.message || String(event.reason), window.location.pathname);
+  const reason = event.reason;
+  if (reason && typeof reason === "object" && "stack" in reason && !stackIsOurs(reason.stack)) return;
+  reportOnce(reason?.message || String(reason));
 });
 
 // A data router instead of the plain <BrowserRouter> App used to sit inside
